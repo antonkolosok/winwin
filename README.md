@@ -12,9 +12,8 @@ Each successful request adds a row to PostgreSQL for the authenticated user.
 
 ## Run with Docker Compose
 
-Use Docker with Linux containers and Compose v2 or newer. Both Dockerfiles
-package the main sources. Run the test suites separately with Maven as shown
-below. Run all commands from the project root.
+Use Docker with Linux containers and Compose v2 or newer. Run the setup
+and startup commands from the project root.
 
 ### 1. Set up secrets once
 
@@ -54,34 +53,18 @@ PostgreSQL applies the initial username and password only when the volume is new
 
 ### 2. Start the stack
 
+In WSL without Docker Desktop integration, use `docker.exe` instead of `docker`.
+
 ```sh
-docker compose config --quiet
-docker compose up -d --build --wait
-docker compose ps
+docker compose up -d --build
 ```
 
-With an older Compose version, omit `--wait` and check `docker compose ps`
-until the three services are healthy. The first build downloads Maven dependencies.
-Both API ports bind to loopback. The APIs share the default Compose network.
-Service A calls `http://data-api:8081/api/transform` with `X-Internal-Token`.
-Anyone holding that secret can call Service B directly, so keep it server-side.
-The processing endpoint accepts a JSON string, including an empty string.
-It returns 400 for non-string values or the null character (`\u0000`), which
-PostgreSQL cannot store. If Service B is unavailable, the request returns
-502 and creates no processing log entry.
+Wait until all three services are healthy before testing the APIs.
 
 ### 3. Test the APIs
 
-In PowerShell 7, the following check creates a unique test user and prints
-its email. It verifies registration, login, processing, an unauthenticated
-request to A and two rejected calls to B.
-
-```powershell
-pwsh -File ./scripts/smoke-test.ps1
-```
-
-Or run the requests individually in Bash with curl and jq. These credentials
-are for a local test account only. A repeated registration returns 409.
+Run the requests in Bash with curl and cut. Use these credentials only for a
+local test account. A repeated registration returns 409.
 
 ```bash
 api=http://localhost:8080/api
@@ -90,9 +73,9 @@ account='{"email":"a@a.com","password":"pass"}'
 # Register. Expect HTTP 201.
 curl -i -sS "$api/auth/register" -H 'Content-Type: application/json' -d "$account"
 
-# Login returns HTTP 200. Capture the JWT without printing it.
+# Login returns {"token":"..."}. Capture the JWT without printing it.
 token=$(curl -fsS "$api/auth/login" -H 'Content-Type: application/json' \
-  -d "$account" | jq -er '.token')
+  -d "$account" | cut -d '"' -f 4)
 
 # Expect HTTP 200 and {"result":"HELLO"}.
 printf 'Authorization: Bearer %s\n' "$token" | \
@@ -106,32 +89,22 @@ curl -i -sS http://localhost:8081/api/transform \
   -H 'Content-Type: application/json' -d '{"text":"hello"}'
 ```
 
-### 4. Verify the saved row
+### 4. Check PostgreSQL data from Bash
 
-With the default database user, run this in Bash or PowerShell.
+Run either command from any directory while the stack is running.
+These examples use Docker Desktop from WSL. On Linux or macOS, use `docker`
+instead of `docker.exe`. If your project folder has a different name, use
+`docker.exe ps` to find the PostgreSQL container name. If you changed
+`POSTGRES_USER`, replace `-U winwin` with your database user.
 
-```sh
-docker compose exec -T postgres psql -U winwin -d winwin -c "SELECT u.email, l.input_text, l.output_text, l.created_at FROM processing_log l JOIN users u ON u.id = l.user_id ORDER BY l.created_at DESC LIMIT 5;"
+```bash
+# List users without printing password hashes.
+docker.exe exec winwin-postgres-1 psql -U winwin -d winwin -c 'SELECT id, email, length(password_hash) AS hash_length FROM users;'
+
+# Show the 10 most recent requests, newest first.
+docker.exe exec winwin-postgres-1 psql -U winwin -d winwin -c 'SELECT l.created_at, u.email, l.input_text, l.output_text FROM processing_log l JOIN users u ON u.id = l.user_id ORDER BY l.created_at DESC LIMIT 10;'
 ```
 
-Look for the test email, `hello`, `HELLO` and a timestamp. If you changed
-`POSTGRES_USER`, replace `-U winwin` with your chosen user. The schema is
-initialized by [schema.sql](auth-api/src/main/resources/schema.sql) on startup.
-Only send test data you intend to store. Input and output are saved as plain text.
-
-Stop the stack with `docker compose down`. The named volume keeps the data.
-
-## Local builds and tests
-
-With JDK 21 and Maven 3.9+, run both suites and package the executable jars.
-The tests use isolated data and do not require the Compose stack.
-
-```sh
-mvn -f auth-api/pom.xml clean verify
-mvn -f data-api/pom.xml clean verify
-```
-
-To package without running tests, use `clean package -DskipTests` in place
-of `clean verify`. When running the jars directly, export the variables from
-`.env.example`, point `POSTGRES_URL` at your test database and set
-`DATA_API_URL=http://127.0.0.1:8081` for auth-api.
+After the example above, look for `a@a.com`, `hello`, `HELLO` and a timestamp.
+Service A initializes the tables from [schema.sql](auth-api/src/main/resources/schema.sql)
+on startup.
