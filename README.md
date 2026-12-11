@@ -74,8 +74,10 @@ account='{"email":"a@a.com","password":"pass"}'
 curl -i -sS "$api/auth/register" -H 'Content-Type: application/json' -d "$account"
 
 # Login returns {"token":"..."}. Capture the JWT without printing it.
-token=$(curl -fsS "$api/auth/login" -H 'Content-Type: application/json' \
-  -d "$account" | cut -d '"' -f 4)
+curl -fsS "$api/auth/login" -H 'Content-Type: application/json' \
+  -d "$account"
+
+token="JWT from previous command"
 
 # Expect HTTP 200 and {"result":"HELLO"}.
 printf 'Authorization: Bearer %s\n' "$token" | \
