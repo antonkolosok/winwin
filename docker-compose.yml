@@ -1,0 +1,51 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: winwin
+      POSTGRES_USER: ${POSTGRES_USER:-winwin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  data-api:
+    build: ./data-api
+    ports:
+      - "127.0.0.1:8081:8081"
+    environment:
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?Set INTERNAL_TOKEN in .env}
+    healthcheck:
+      test: ["CMD", "bash", "-c", "true > /dev/tcp/127.0.0.1/8081"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  auth-api:
+    build: ./auth-api
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      POSTGRES_URL: ${POSTGRES_URL:-jdbc:postgresql://postgres:5432/winwin}
+      POSTGRES_USER: ${POSTGRES_USER:-winwin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?Set INTERNAL_TOKEN in .env}
+      DATA_API_URL: http://data-api:8081
+    depends_on:
+      postgres:
+        condition: service_healthy
+      data-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-c", "true > /dev/tcp/127.0.0.1/8080"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres-data:

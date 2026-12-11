@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+.tools/
+.superpowers/
+dist/
+target/
+*.log
+.idea/
+*.iml
+.vscode/
