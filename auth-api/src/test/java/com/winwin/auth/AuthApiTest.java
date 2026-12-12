@@ -135,6 +135,7 @@ class AuthApiTest {
                 default -> "{\"result\":\"private upstream detail\"}";
             };
             int code = switch (text) {
+                case "created" -> 201;
                 case "forbidden" -> 403;
                 case "unavailable" -> 503;
                 case "redirect" -> 302;
@@ -222,7 +223,7 @@ class AuthApiTest {
     @Test
     void hidesUpstreamFailuresAndNeverPersistsThem() throws Exception {
         String token = login();
-        var failures = List.of("forbidden", "unavailable", "redirect", "malformed", "number", "missing",
+        var failures = List.of("created", "forbidden", "unavailable", "redirect", "malformed", "number", "missing",
                 "null-result", "empty-body", "slow");
         for (String text : failures) {
             process(token, json.writeValueAsString(Map.of("text", text)))
