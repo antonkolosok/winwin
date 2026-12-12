@@ -46,10 +46,12 @@ class TransformHttpTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "", "{", "null", "[]", "{}", "{\"text\":null}", "{\"text\":123}",
-            "{\"text\":false}", "{\"text\":[]}", "{\"text\":{}}", "{\"text\":\"ok\"} {}"
+            "{\"text\":false}", "{\"text\":1.5}", "{\"text\":[]}", "{\"text\":{}}", "{\"text\":\"ok\"} {}"
     })
     void rejectsInvalidJsonOrNonStringText(String body) throws Exception {
-        assertThat(post(body, TOKEN).statusCode()).isEqualTo(400);
+        var response = post(body, TOKEN);
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(response.body()).isEmpty();
     }
 
     @ParameterizedTest

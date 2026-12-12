@@ -1,5 +1,7 @@
-package com.winwin.auth;
+package com.winwin.auth.client;
 
+import com.winwin.auth.dto.TextRequest;
+import com.winwin.auth.dto.TransformResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.http.MediaType;
@@ -9,16 +11,15 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 import java.time.Duration;
-import java.util.Map;
 
 @Component
-class DataApiClient {
+public class DataApiClient {
     private final RestClient client;
 
-    DataApiClient(RestClient.Builder builder, Environment env,
-                  @Value("${data-api.url}") String baseUrl,
-                  @Value("${data-api.connect-timeout}") Duration connectTimeout,
-                  @Value("${data-api.read-timeout}") Duration readTimeout) {
+    public DataApiClient(RestClient.Builder builder, Environment env,
+                         @Value("${data-api.url}") String baseUrl,
+                         @Value("${data-api.connect-timeout}") Duration connectTimeout,
+                         @Value("${data-api.read-timeout}") Duration readTimeout) {
         String token = env.getRequiredProperty("INTERNAL_TOKEN");
         if (token.isBlank()) {
             throw new IllegalStateException("INTERNAL_TOKEN must not be blank");
@@ -30,18 +31,16 @@ class DataApiClient {
                 .defaultHeader("X-Internal-Token", token).build();
     }
 
-    record Result(String result) {}
-
-    Result transform(String text) {
-        Result response = client.post().uri("/api/transform")
+    public TransformResponse transform(String text) {
+        TransformResponse response = client.post().uri("/api/transform")
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("text", text))
+                .body(new TextRequest(text))
                 .retrieve()
                 .onStatus(status -> status.value() != 200, (request, reply) -> {
                     throw new RestClientException("Data service rejected transformation");
                 })
-                .body(Result.class);
-        if (response == null || response.result() == null) {
+                .body(TransformResponse.class);
+        if (response == null || response.getResult() == null) {
             throw new RestClientException("Missing transformation result");
         }
         return response;

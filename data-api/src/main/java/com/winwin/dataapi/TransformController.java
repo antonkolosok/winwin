@@ -1,30 +1,21 @@
 package com.winwin.dataapi;
 
-import java.util.Locale;
-
-import com.fasterxml.jackson.databind.JsonNode;
-import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.web.bind.annotation.ExceptionHandler;
+import com.winwin.dataapi.dto.TransformRequest;
+import com.winwin.dataapi.dto.TransformResponse;
+import com.winwin.dataapi.service.TransformService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@RequiredArgsConstructor
 class TransformController {
-    record Result(String result) {}
+    private final TransformService service;
 
     @PostMapping("/api/transform")
-    ResponseEntity<Result> transform(@RequestBody JsonNode body) {
-        JsonNode text = body.path("text");
-        if (!text.isTextual()) {
-            return ResponseEntity.badRequest().build();
-        }
-        return ResponseEntity.ok(new Result(text.textValue().toUpperCase(Locale.ROOT)));
-    }
-
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    ResponseEntity<Void> unreadableBody() {
-        return ResponseEntity.badRequest().build();
+    TransformResponse transform(@Valid @RequestBody TransformRequest request) {
+        return new TransformResponse(service.uppercase(request.getText()));
     }
 }
