@@ -1,4 +1,4 @@
-package com.winwin.auth;
+package com.winwin.auth.config;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import jakarta.servlet.DispatcherType;

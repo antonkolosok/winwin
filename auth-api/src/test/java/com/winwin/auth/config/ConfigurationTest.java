@@ -1,5 +1,6 @@
-package com.winwin.auth;
+package com.winwin.auth.config;
 
+import com.winwin.auth.client.DataApiClient;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.web.client.RestClient;

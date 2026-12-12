@@ -1,4 +1,4 @@
-package com.winwin.auth;
+package com.winwin.dataapi.config;
 
 import com.fasterxml.jackson.databind.cfg.CoercionAction;
 import com.fasterxml.jackson.databind.cfg.CoercionInputShape;

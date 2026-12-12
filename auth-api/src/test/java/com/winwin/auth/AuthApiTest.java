@@ -269,6 +269,16 @@ class AuthApiTest {
     }
 
     @Test
+    void appliesBcryptLimitInUtf8BytesWithoutTruncatingLoginPasswords() throws Exception {
+        String boundary = "ї".repeat(36);
+        credentials(REGISTER, EMAIL, boundary).andExpect(status().isCreated());
+        credentials(LOGIN, EMAIL, boundary).andExpect(status().isOk());
+        credentials(LOGIN, EMAIL, boundary + "x").andExpect(status().isUnauthorized());
+        credentials(REGISTER, "other@example.org", boundary + "x").andExpect(status().isBadRequest());
+        credentials(LOGIN, "invalid", boundary + "x").andExpect(status().isBadRequest());
+    }
+
+    @Test
     void rejectsInvalidCredentialsBeforePersisting() throws Exception {
         credentials(REGISTER, "invalid", password).andExpect(status().isBadRequest());
         credentials(REGISTER, EMAIL, " ").andExpect(status().isBadRequest());
