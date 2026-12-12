@@ -1,6 +1,6 @@
 package com.winwin.auth.service;
 
-import com.winwin.auth.client.DataApiClient;
+import com.winwin.auth.client.TransformClient;
 import com.winwin.auth.dto.TransformResponse;
 import com.winwin.auth.entity.ProcessingLog;
 import com.winwin.auth.repository.ProcessingLogRepository;
@@ -12,7 +12,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class ProcessService {
-    private final DataApiClient client;
+    private final TransformClient client;
     private final ProcessingLogRepository logs;
 
     public TransformResponse process(UUID userId, String text) {

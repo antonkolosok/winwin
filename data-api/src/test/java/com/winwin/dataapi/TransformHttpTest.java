@@ -22,6 +22,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "server.address=127.0.0.1")
 class TransformHttpTest {
+    private static final String TRANSFORM_PATH = "/api/transform";
+    private static final String INTERNAL_TOKEN_HEADER = "X-Internal-Token";
     private static final String TOKEN = UUID.randomUUID().toString();
     private static final HttpClient CLIENT = HttpClient.newHttpClient();
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -66,12 +68,12 @@ class TransformHttpTest {
     }
 
     private HttpResponse<String> post(String body, String... tokens) throws IOException, InterruptedException {
-        var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/transform"))
+        var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + TRANSFORM_PATH))
                 .timeout(Duration.ofSeconds(10))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body));
         for (String token : tokens) {
-            request.header("X-Internal-Token", token);
+            request.header(INTERNAL_TOKEN_HEADER, token);
         }
         return CLIENT.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }

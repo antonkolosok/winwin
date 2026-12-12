@@ -1,4 +1,4 @@
-package com.winwin.dataapi;
+package com.winwin.dataapi.filter;
 
 import java.io.IOException;
 
@@ -15,6 +15,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class InternalTokenFilter extends OncePerRequestFilter {
+    private static final String INTERNAL_TOKEN_HEADER = "X-Internal-Token";
+
     private final String expectedToken;
 
     InternalTokenFilter(@Value("${INTERNAL_TOKEN:}") String token) {
@@ -27,7 +29,7 @@ class InternalTokenFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
-        var headers = request.getHeaders("X-Internal-Token");
+        var headers = request.getHeaders(INTERNAL_TOKEN_HEADER);
         if (!headers.hasMoreElements() || !expectedToken.equals(headers.nextElement()) || headers.hasMoreElements()) {
             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
             return;

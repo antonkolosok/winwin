@@ -1,6 +1,5 @@
 package com.winwin.auth.config;
 
-import com.winwin.auth.client.DataApiClient;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.web.client.RestClient;
@@ -32,8 +31,8 @@ class ConfigurationTest {
         assertThatIllegalStateException().isThrownBy(() -> client(env));
     }
 
-    private DataApiClient client(MockEnvironment env) {
-        return new DataApiClient(RestClient.builder(), env, "http://127.0.0.1",
+    private RestClient client(MockEnvironment env) {
+        return new DataApiClientConfig().dataApiRestClient(RestClient.builder(), env, "http://127.0.0.1",
                 Duration.ofSeconds(1), Duration.ofSeconds(1));
     }
 }
