@@ -108,5 +108,6 @@ docker.exe exec winwin-postgres-1 psql -U winwin -d winwin -c 'SELECT l.created_
 ```
 
 After the example above, look for `a@a.com`, `hello`, `HELLO` and a timestamp.
-Service A initializes the tables from [schema.sql](auth-api/src/main/resources/schema.sql)
-on startup.
+At startup, auth-api runs [Flyway migration V1](auth-api/src/main/resources/db/migration/V1__create_users_and_processing_log.sql)
+to create `users` and `processing_log`. Existing installations keep their data.
+Flyway records applied migrations in `flyway_schema_history`.

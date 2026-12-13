@@ -1,3 +1,4 @@
+-- Existing installations already have these tables from the original schema.sql.
 CREATE TABLE IF NOT EXISTS users (
     id UUID PRIMARY KEY,
     email VARCHAR(254) NOT NULL UNIQUE,

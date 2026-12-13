@@ -55,6 +55,8 @@ class AuthApiTest {
     private static final String REGISTER = "/api/auth/register";
     private static final String LOGIN = "/api/auth/login";
     private static final String PROCESS = "/api/process";
+    private static final String TRANSFORM = "/api/transform";
+    private static final String INTERNAL_TOKEN_HEADER = "X-Internal-Token";
     private static final HttpServer stub = startStub();
     private final AtomicInteger calls = new AtomicInteger();
     private final String password = UUID.randomUUID().toString().substring(0, 4);
@@ -104,8 +106,8 @@ class AuthApiTest {
             var headers = exchange.getRequestHeaders();
             var body = json.readTree(exchange.getRequestBody());
             if (!exchange.getRequestMethod().equals("POST")
-                    || !exchange.getRequestURI().toString().equals("/api/transform")
-                    || !List.of(INTERNAL).equals(headers.get("X-Internal-Token"))
+                    || !exchange.getRequestURI().toString().equals(TRANSFORM)
+                    || !List.of(INTERNAL).equals(headers.get(INTERNAL_TOKEN_HEADER))
                     || headers.containsKey("Authorization")
                     || !headers.getFirst("Content-Type").startsWith("application/json")
                     || body.size() != 1 || !body.path("text").isTextual()) {
@@ -120,6 +122,8 @@ class AuthApiTest {
                 case "malformed" -> "{";
                 case "number" -> "{\"result\":7}";
                 case "missing" -> "{}";
+                case "null-result" -> "{\"result\":null}";
+                case "empty-body" -> "";
                 case "slow" -> {
                     try {
                         Thread.sleep(1500);
@@ -131,6 +135,7 @@ class AuthApiTest {
                 default -> "{\"result\":\"private upstream detail\"}";
             };
             int code = switch (text) {
+                case "created" -> 201;
                 case "forbidden" -> 403;
                 case "unavailable" -> 503;
                 case "redirect" -> 302;
@@ -218,11 +223,13 @@ class AuthApiTest {
     @Test
     void hidesUpstreamFailuresAndNeverPersistsThem() throws Exception {
         String token = login();
-        for (String text : List.of("forbidden", "unavailable", "redirect", "malformed", "number", "missing", "slow")) {
+        var failures = List.of("created", "forbidden", "unavailable", "redirect", "malformed", "number", "missing",
+                "null-result", "empty-body", "slow");
+        for (String text : failures) {
             process(token, json.writeValueAsString(Map.of("text", text)))
                     .andExpect(status().isBadGateway()).andExpect(content().string(""));
         }
-        assertThat(calls.get()).isEqualTo(7);
+        assertThat(calls.get()).isEqualTo(failures.size());
         assertThat(db.queryForObject("select count(*) from processing_log", Integer.class)).isZero();
     }
 
@@ -243,6 +250,15 @@ class AuthApiTest {
         assertThat(body.size()).isOne();
         assertThat(body.path("token").isTextual()).isTrue();
         return body.get("token").textValue();
+    }
+
+    @Test
+    void flywayRecordsTheInitialSchemaMigration() {
+        Integer applied = db.queryForObject("""
+                SELECT COUNT(*) FROM "flyway_schema_history"
+                WHERE "version" = '1' AND "type" = 'SQL' AND "success"
+                """, Integer.class);
+        assertThat(applied).isOne();
     }
 
     @Test
