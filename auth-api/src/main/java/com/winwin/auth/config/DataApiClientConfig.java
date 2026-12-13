@@ -18,10 +18,10 @@ class DataApiClientConfig {
     private static final String INTERNAL_TOKEN_HEADER = "X-Internal-Token";
 
     @Bean
-    JsonHttpClient dataApiClient(RestClient.Builder builder, Environment env,
-                                 @Value("${data-api.url}") String baseUrl,
-                                 @Value("${data-api.connect-timeout}") Duration connectTimeout,
-                                 @Value("${data-api.read-timeout}") Duration readTimeout) {
+    JsonHttpClient dataApiHttpClient(RestClient.Builder builder, Environment env,
+                                     @Value("${data-api.url}") String baseUrl,
+                                     @Value("${data-api.connect-timeout}") Duration connectTimeout,
+                                     @Value("${data-api.read-timeout}") Duration readTimeout) {
         String token = env.getRequiredProperty("INTERNAL_TOKEN");
         if (token.isBlank()) {
             throw new IllegalStateException("INTERNAL_TOKEN must not be blank");

@@ -2,7 +2,7 @@ package com.winwin.auth.controller;
 
 import com.winwin.auth.dto.TextRequest;
 import com.winwin.auth.dto.TransformResponse;
-import com.winwin.auth.http.ApiPaths;
+import com.winwin.auth.http.DataApiPaths;
 import com.winwin.auth.service.ProcessService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -19,7 +19,7 @@ import java.util.UUID;
 public class ProcessController {
     private final ProcessService processing;
 
-    @PostMapping(ApiPaths.PROCESS)
+    @PostMapping(DataApiPaths.PROCESS)
     public TransformResponse process(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody TextRequest request) {
         return processing.process(UUID.fromString(jwt.getSubject()), request.getText());
     }

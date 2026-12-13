@@ -1,7 +1,7 @@
 package com.winwin.auth.config;
 
 import com.winwin.auth.client.JsonHttpClient;
-import com.winwin.auth.client.TransformClient;
+import com.winwin.auth.client.DataApiClient;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -43,7 +43,7 @@ class ConfigurationTest {
     }
 
     private JsonHttpClient client(MockEnvironment env) {
-        return new DataApiClientConfig().dataApiClient(RestClient.builder(), env, "http://127.0.0.1",
+        return new DataApiClientConfig().dataApiHttpClient(RestClient.builder(), env, "http://127.0.0.1",
                 Duration.ofSeconds(1), Duration.ofSeconds(1));
     }
 
@@ -60,7 +60,7 @@ class ConfigurationTest {
         var token = UUID.randomUUID().toString();
         var env = new MockEnvironment().withProperty("INTERNAL_TOKEN", token);
         var builder = RestClient.builder();
-        new DataApiClientConfig().dataApiClient(builder, env, "https://data-api.test",
+        new DataApiClientConfig().dataApiHttpClient(builder, env, "https://data-api.test",
                 Duration.ofSeconds(1), Duration.ofSeconds(1));
 
         var request = new MockClientHttpRequest(HttpMethod.GET, URI.create("https://data-api.test:443/items"));
@@ -102,9 +102,9 @@ class ConfigurationTest {
         try {
             String origin = "http://127.0.0.1:" + server.getAddress().getPort();
             var env = new MockEnvironment().withProperty("INTERNAL_TOKEN", token);
-            var http = new DataApiClientConfig().dataApiClient(RestClient.builder(), env, origin + "/internal",
+            var http = new DataApiClientConfig().dataApiHttpClient(RestClient.builder(), env, origin + "/internal",
                     Duration.ofSeconds(2), Duration.ofSeconds(2));
-            assertThat(new TransformClient(http).transform("hello").getResult()).isEqualTo("DONE");
+            assertThat(new DataApiClient(http).transform("hello").getResult()).isEqualTo("DONE");
             assertThatThrownBy(() -> http.get(origin + "/redirect", Void.class))
                     .isInstanceOf(RestClientException.class).hasMessageContaining("302");
             assertThat(reachedRedirectTarget).isFalse();

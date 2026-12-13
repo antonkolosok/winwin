@@ -3,7 +3,7 @@ package com.winwin.auth.controller;
 import com.winwin.auth.dto.LoginRequest;
 import com.winwin.auth.dto.LoginResponse;
 import com.winwin.auth.dto.RegisterRequest;
-import com.winwin.auth.http.ApiPaths;
+import com.winwin.auth.http.DataApiPaths;
 import com.winwin.auth.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -18,13 +18,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
     private final AuthService auth;
 
-    @PostMapping(ApiPaths.REGISTER)
+    @PostMapping(DataApiPaths.REGISTER)
     @ResponseStatus(HttpStatus.CREATED)
     public void register(@Valid @RequestBody RegisterRequest request) {
         auth.register(request.getEmail(), request.getPassword());
     }
 
-    @PostMapping(ApiPaths.LOGIN)
+    @PostMapping(DataApiPaths.LOGIN)
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
         return new LoginResponse(auth.login(request.getEmail(), request.getPassword()));
     }

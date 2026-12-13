@@ -1,6 +1,6 @@
 package com.winwin.auth.service;
 
-import com.winwin.auth.client.TransformClient;
+import com.winwin.auth.client.DataApiClient;
 import com.winwin.auth.dto.TransformResponse;
 import com.winwin.auth.entity.ProcessingLog;
 import com.winwin.auth.repository.ProcessingLogRepository;
@@ -22,7 +22,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ProcessServiceTest {
-    @Mock TransformClient client;
+    @Mock DataApiClient client;
     @Mock ProcessingLogRepository logs;
     @InjectMocks ProcessService service;
 

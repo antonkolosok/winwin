@@ -1,7 +1,7 @@
 package com.winwin.auth.config;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
-import com.winwin.auth.http.ApiPaths;
+import com.winwin.auth.http.DataApiPaths;
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -42,8 +42,8 @@ class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.POST, ApiPaths.REGISTER, ApiPaths.LOGIN).permitAll()
-                        .requestMatchers(HttpMethod.POST, ApiPaths.PROCESS).authenticated()
+                        .requestMatchers(HttpMethod.POST, DataApiPaths.REGISTER, DataApiPaths.LOGIN).permitAll()
+                        .requestMatchers(HttpMethod.POST, DataApiPaths.PROCESS).authenticated()
                         .anyRequest().denyAll())
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(unauthorized))
                 .oauth2ResourceServer(oauth -> oauth.authenticationEntryPoint(unauthorized)

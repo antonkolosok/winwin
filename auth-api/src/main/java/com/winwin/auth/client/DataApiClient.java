@@ -8,12 +8,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 
 @Component
-public class TransformClient {
+public class DataApiClient {
     private static final String TRANSFORM_PATH = "api/transform";
 
     private final JsonHttpClient client;
 
-    public TransformClient(@Qualifier("dataApiClient") JsonHttpClient client) {
+    public DataApiClient(@Qualifier("dataApiHttpClient") JsonHttpClient client) {
         this.client = client;
     }
 
