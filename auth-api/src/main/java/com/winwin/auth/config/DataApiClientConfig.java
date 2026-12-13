@@ -12,6 +12,8 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
 import java.time.Duration;
+import java.util.HashSet;
+import java.util.Set;
 
 @Configuration
 class DataApiClientConfig {
@@ -26,7 +28,13 @@ class DataApiClientConfig {
         if (token.isBlank()) {
             throw new IllegalStateException("INTERNAL_TOKEN must not be blank");
         }
-        URI dataApiOrigin = originOf(URI.create(baseUrl));
+        URI origin = URI.create(baseUrl).resolve("/");
+        var allowedOrigins = new HashSet<>(Set.of(origin));
+        int defaultPort = "https".equalsIgnoreCase(origin.getScheme()) ? 443 : 80;
+        if (origin.getHost() != null && (origin.getPort() == -1 || origin.getPort() == defaultPort)) {
+            int alternatePort = origin.getPort() == -1 ? defaultPort : -1;
+            allowedOrigins.add(UriComponentsBuilder.fromUri(origin).port(alternatePort).build(true).toUri());
+        }
         var settings = ClientHttpRequestFactorySettings.defaults()
                 .withTimeouts(connectTimeout, readTimeout)
                 .withRedirects(ClientHttpRequestFactorySettings.Redirects.DONT_FOLLOW);
@@ -35,18 +43,11 @@ class DataApiClientConfig {
         builder.baseUrl(serviceBase)
                 .requestFactory(ClientHttpRequestFactoryBuilder.simple().build(settings))
                 .requestInitializer(request -> {
-                    if (!dataApiOrigin.equals(originOf(request.getURI()))) {
+                    if (!allowedOrigins.contains(request.getURI().resolve("/"))) {
                         throw new IllegalArgumentException("URL must target the configured data API");
                     }
                     request.getHeaders().set(INTERNAL_TOKEN_HEADER, token);
                 });
         return new JsonHttpClient(builder);
-    }
-
-    private static URI originOf(URI uri) {
-        URI origin = uri.resolve("/");
-        boolean defaultPort = ("http".equalsIgnoreCase(uri.getScheme()) && uri.getPort() == 80)
-                || ("https".equalsIgnoreCase(uri.getScheme()) && uri.getPort() == 443);
-        return defaultPort ? UriComponentsBuilder.fromUri(origin).port(-1).build(true).toUri() : origin;
     }
 }

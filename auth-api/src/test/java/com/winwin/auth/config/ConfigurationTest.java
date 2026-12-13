@@ -4,6 +4,8 @@ import com.winwin.auth.client.JsonHttpClient;
 import com.winwin.auth.client.DataApiClient;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.HttpMethod;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.mock.http.client.MockClientHttpRequest;
@@ -55,15 +57,21 @@ class ConfigurationTest {
                 .isThrownBy(() -> client.get("http://127.0.0.1:1/other", Void.class));
     }
 
-    @Test
-    void allowsTheConfiguredOriginWithAnExplicitDefaultPort() {
+    @ParameterizedTest
+    @CsvSource({
+            "https://data-api.test, https://data-api.test:443/items",
+            "https://data-api.test:443, https://data-api.test/items",
+            "http://data-api.test, http://data-api.test:80/items",
+            "http://data-api.test:80, http://data-api.test/items"
+    })
+    void allowsEquivalentDefaultPorts(String baseUrl, URI target) {
         var token = UUID.randomUUID().toString();
         var env = new MockEnvironment().withProperty("INTERNAL_TOKEN", token);
         var builder = RestClient.builder();
-        new DataApiClientConfig().dataApiHttpClient(builder, env, "https://data-api.test",
+        new DataApiClientConfig().dataApiHttpClient(builder, env, baseUrl,
                 Duration.ofSeconds(1), Duration.ofSeconds(1));
 
-        var request = new MockClientHttpRequest(HttpMethod.GET, URI.create("https://data-api.test:443/items"));
+        var request = new MockClientHttpRequest(HttpMethod.GET, target);
         builder.requestInitializers(initializers -> initializers.forEach(initializer -> initializer.initialize(request)));
 
         assertThat(token.equals(request.getHeaders().getFirst("X-Internal-Token"))).isTrue();
